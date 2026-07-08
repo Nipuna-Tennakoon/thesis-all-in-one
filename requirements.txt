@@ -1,0 +1,43 @@
+# Combined requirements for all notebooks in this project
+# (summary, hybrid-models, statistical-models, transformer-models, lstm-gru-models)
+#
+# GPU notes
+# ---------
+# - TensorFlow 2.21 is built against CUDA 12 + cuDNN 9. `tensorflow[and-cuda]`
+#   pulls the matching `nvidia-*-cu12` wheels.
+# - The default `torch` wheel on PyPI now ships CUDA 13 libraries (torch 2.10+),
+#   which conflict with TensorFlow's CUDA 12 libs and cause TF to silently fall
+#   back to CPU. We therefore install torch from PyTorch's CUDA 12 index below.
+# - Do NOT install `cuda-toolkit==13.*` (conda) or `nvidia-*-cu13` (pip) — they
+#   will shadow the CUDA 12 libs.
+# - Driver must be >= 525.60.13 for CUDA 12.x. An A100 with driver 580.x is fine.
+#
+# Install (in a fresh Python 3.11 env)
+# ------------------------------------
+#   pip install -r requirements.txt
+#
+# Verify GPU
+# ----------
+#   python -c "import tensorflow as tf; print(tf.config.list_physical_devices('GPU'))"
+#   python -c "import torch; print(torch.cuda.is_available(), torch.version.cuda)"
+
+# Pull torch's CUDA 12 wheels from the PyTorch index instead of the default
+# PyPI ones (which are CUDA 13 as of torch 2.10+).
+--extra-index-url https://download.pytorch.org/whl/cu124
+
+# --- Core scientific stack ---
+numpy
+pandas
+matplotlib
+ipython
+scikit-learn
+statsmodels
+pmdarima
+ipykernel
+
+# --- Deep learning (GPU-enabled) ---
+tensorflow[and-cuda]==2.21.*
+keras>=3.0
+# torch 2.7.x is the last CUDA-12 default line; using an explicit CUDA 12 wheel
+# via the extra index above.
+torch==2.7.*
