@@ -63,11 +63,11 @@ Common settings block printed at the top of each: `{'batch_size': 64, 'epochs': 
   - `seq_len = 96` (look-back window — user chose the DLinear-paper default over matching the Transformer's `input_window=10`)
   - `pred_len = 1` (one-step-ahead, kept consistent with every other model)
   - `kernel_size = 25` (moving-average decomposition kernel)
-  - `batch_size = 64`, `epochs = 200`, Adam `lr = 0.001` (no scheduler — simpler than the Transformer's, matching LSTM/GRU's plain-Adam style)
+  - `epochs = 200`, Adam `lr = 0.001` (no scheduler — simpler than the Transformer's, matching LSTM/GRU's plain-Adam style)
 - Model: `MovingAvg` (`AvgPool1d` with front/end replicate-padding) → `SeriesDecomp` (residual = seasonal, moving-mean = trend) → one `Linear(seq_len, pred_len)` each for seasonal and trend branches, summed.
 - Training loop is a **hand-rolled PyTorch loop** (no Keras `.fit()` equivalent exists for a raw `nn.Module`): sequential (non-shuffled) mini-batches, plain Adam+MSE, no gradient clipping (unlike the Transformer/N-BEATS notebooks).
 - Documented separately in `DLinear/EXPERIMENT.md` (kept distinct from the vendored `README.md`).
-- **Status: built and logic-validated (smoke-tested with `epochs=2` against the real dataset — correct shapes/training/metrics), but never executed at the configured full `epochs=200`.** No final numbers yet — see `results.md`'s pending section.
+- **Status: EXECUTED.** As-run config per the notebook's own output: `seq_len=96, pred_len=1, kernel_size=25, epochs=200`, **`batch_size=32`** (the author lowered this from the 64 the notebook shipped with). Results are in [`results.md`](results.md).
 
 ## N-BEATS — `NBeats/notebooks/final_nbeats.ipynb` (added in this agent session)
 
@@ -75,13 +75,36 @@ Common settings block printed at the top of each: `{'batch_size': 64, 'epochs': 
 
 - The `NBeats/` folder's `common/`, `models/`, `experiments/` (with `.gin` configs, `trainer.py`, M3/M4/Tourism/Electricity/Traffic data pipelines) are the **vendored ElementAI reference implementation** (CC BY-NC 4.0 licensed, Oreshkin et al. 2020) — reference only. The thesis notebook does **not** use its `gin`-configurable `trainer()`, its `TimeseriesSampler` (random-window meta-learning sampler), or its MAPE/MASE/SMAPE losses.
 - Preprocessing: `MinMaxScaler(0,1)` on the raw target, same as DLinear/LSTM/GRU.
-- Architecture choice: **generic basis**, at the original paper's **default (paper-default) size**, per explicit user choice among 3 offered options (small-generic / paper-default-generic / interpretable trend+seasonality):
-  - `seq_len = 96`, `pred_len = 1` — carried over unchanged from the DLinear notebook, per user instruction to keep this consistent across the two most recent models.
-  - `stacks = 30`, `layers = 4`, `layer_size = 512` — original N-BEATS/M4 paper defaults for the generic architecture. **~26.6M parameters** — far larger than every other model in this thesis (LSTM/GRU/Transformer/DLinear are all lightweight; this is not).
+- Architecture choice: **generic basis**. The notebook originally shipped at the paper-default size (per explicit user choice among small-generic / paper-default-generic / interpretable trend+seasonality), but that configuration **overfit badly** and was then tuned down — see the as-run config under *Status* below.
+  - As-shipped (superseded): `seq_len = 96`, `stacks = 30`, `layers = 4`, `layer_size = 512` — original N-BEATS/M4 generic defaults, **~26.6M parameters**.
 - Model: re-implemented inline (`NBeatsBlock`, `NBeats`, `GenericBasis`), dropping the multi-series padding mask (always all-ones here, since every window is fully populated — no ragged multi-series padding needed for a single fixed-length series).
+- **Dropout was added to `NBeatsBlock` after the fact** (applied after each ReLU in the FC stack, before the `basis_parameters` projection) because the vendored implementation has *no* regularization at all and the first full run overfit. The `dropout` arg is threaded through `build_nbeats_model()` from the hyperparameter block.
 - Training recipe deliberately keeps two idiosyncratic details from the vendored `trainer.py`, adapted from per-iteration to per-epoch (since this notebook trains fixed epochs over expanding-window folds, not N-BEATS's native random-window sampler):
   - Gradient-norm clipping at `1.0`
   - Step-wise LR decay: `lr = base_lr * 0.5 ** (epoch // (epochs // 3))`, `base_lr = 0.001`
   - Loss is plain **MSE**, not MAPE/MASE/SMAPE — kept consistent with every other model in this thesis (those losses are specific to the multi-series M3/M4-style benchmarks the vendored repo targets, not applicable/needed here).
 - Documented in `NBeats/README.md` (no vendored README existed in this folder to conflict with, unlike DLinear).
-- **Status: built and logic-validated (smoke-tested with `stacks=3, epochs=2` against the real dataset — correct shapes/training/metrics), but never executed at the configured full `stacks=30, epochs=200`.** Extrapolating from the smoke test's wall-clock time, the full paper-default config is roughly 1000× the smoke test's compute — likely **several hours on CPU**; a GPU Colab runtime is strongly recommended. No final numbers yet.
+- **Status: EXECUTED, after an overfitting-driven retune.** As-run config per the notebook's own output: **`seq_len=10`** (dropped from 96), **`stacks=2, layers=1, layer_size=128`** (down from 30/4/512), **`dropout=0.25`**, `pred_len=1`, `batch_size=64`, `epochs=200`, `lr=1e-4`. The retune worked — the train/validation gap closed (see [`results.md`](results.md)); the paper-default configuration had produced train MSE ≈ 0.26 against test MSE ≈ 3.10.
+  - **Lesson worth keeping:** on this dataset (5760 rows, univariate, one-step-ahead) the paper-default capacities from the long-horizon multivariate benchmark literature are far too large. Small models regularized with dropout beat them. Expect the same for any further architectures added from that literature.
+
+## PatchTST — `PatchTST/notebooks/final_patchtst.ipynb` (added in a later agent session)
+
+**Evaluation regime: windowed (teacher-forced),** fold-local sequence construction, same style as DLinear/N-BEATS/Transformer.
+
+- The `PatchTST/` folder's `layers/`, `models/`, `exp/`, `data_provider/`, `utils/`, `scripts/`, `run_longExp.py` and the whole `Formers/` subtree (FEDformer, Pyraformer, Autoformer/Informer/Transformer shell scripts) are the **vendored PatchTST reference implementation** (Nie et al., ICLR 2023) — reference only. The thesis notebook does **not** use its argparse CLI, its ETT/electricity/traffic/weather data loaders, or its `Exp_Main` trainer.
+- Preprocessing: `MinMaxScaler(0,1)` on the raw target (same as DLinear/N-BEATS/LSTM/GRU), on top of which **RevIN** applies its own per-window normalization inside the model.
+- Model: re-implemented inline (RevIN, patching, `TSTiEncoder`, `TSTEncoder`, `TSTEncoderLayer`, `_MultiheadAttention`, `_ScaledDotProductAttention`, `Flatten_Head`, `PatchTST_backbone`, `PatchTST`) so the notebook is self-contained and Colab-portable without the vendored package on `sys.path`.
+- Three architectural ideas, all faithful to the paper:
+  1. **Patching** — the look-back window is `unfold`ed into overlapping patches (`patch_len`, `stride`); each patch is one attention token. `patch_num = (seq_len - patch_len)/stride + 1`, `+1` when `padding_patch='end'` (a `ReplicationPad1d`).
+  2. **Channel independence** — variates encoded separately with shared weights; degenerate here since `enc_in = 1`, but the code path is intact.
+  3. **RevIN** — reversible instance normalization; each window normalized by its own mean/std pre-encoder, de-normalized post-head. This is the main reason PatchTST is comparatively robust to the train/test distribution shift in this series.
+- **All hyperparameters are collected in one dedicated cell** (per explicit user request) so experiments only require editing that cell. Defaults follow the authors' univariate ETT script (`scripts/PatchTST/univariate/etth1.sh`): `seq_len=96, pred_len=1, enc_in=1, patch_len=16, stride=8, padding_patch='end'` (→ `patch_num=12`), `e_layers=3, n_heads=4, d_model=16, d_ff=128`, `dropout=0.3, fc_dropout=0.3, head_dropout=0.0, attn_dropout=0.0`, `revin=True, affine=False, subtract_last=False`, `decomposition=False, kernel_size=25`, `individual=False`, `learning_rate=1e-4, pct_start=0.3, batch_size=64, epochs=200`, `random_seed=2021`. Also exposed: `norm` (BatchNorm/LayerNorm), `activation` (gelu/relu), `res_attention`, `pre_norm`, `pe`, `learn_pe`.
+  - **~16,833 trainable parameters at defaults** — the smallest of the recent neural models by a wide margin (`d_model=16`, attention over only 12 tokens). Consistent with the N-BEATS lesson above, this is a feature, not an oversight.
+- Training follows PatchTST's own `lradj='TST'` recipe from `exp/exp_main.py`: Adam + **OneCycleLR stepped once per mini-batch** (`max_lr=learning_rate`, `pct_start` warm-up). Loss MSE. Mini-batches sequential/non-shuffled.
+- **Optional early stopping** on validation loss with best-weight restore (`use_early_stopping`, `patience`), defaulting to **off** so the fixed-epoch protocol stays comparable to the other notebooks. Included because of the N-BEATS overfitting experience.
+- Two deliberate deviations from the vendored source, both noted in the notebook:
+  - The vendored `Coord2dPosEncoding` calls an **undefined `pv(...)`** helper — `pe='lin2d'`/`'exp2d'` would raise `NameError` in the original code. A small `pv` is defined so every `pe` option works.
+  - `configs` is a plain `PatchTSTConfig` object built from the hyperparameter cell instead of an `argparse.Namespace`.
+- Adds one figure the earlier notebooks don't have: **per-fold learning curves** (train vs. validation loss per epoch, log-scale) as an overfitting diagnostic.
+- Documented in `PatchTST/EXPERIMENT.md` (kept distinct from the vendored subtree, which has no top-level README of its own).
+- **Status: built and validated, not yet executed at full scale.** Verified against the real dataset: a 3-epoch run of the complete pipeline (5-fold CV + final fit + every plot) completed in ~61 s on CPU, so `epochs=200` extrapolates to roughly an hour on CPU and much less on GPU. Additionally smoke-verified: the early-stopping break and best-weight restore, `decomposition=True`, all 11 `pe` options, LayerNorm/relu/no-res-attention/pre-norm, `padding_patch=None` with `patch_len=stride=24`, and `individual`/`affine`/`subtract_last` toggles. No final metrics yet — see [`results.md`](results.md).

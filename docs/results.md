@@ -14,13 +14,23 @@ All MSE/RMSE/MAE below are on the **original temperature scale** (°C / °C²), 
 | LSTM | windowed | 3.0064 ± 0.1829 | 2.9989 ± 0.5988 | 2.9001 | **2.3283** | 1.5259 | 0.9858 |
 | GRU | windowed | 3.0500 ± 0.2129 | 3.0362 ± 0.6079 | 2.9094 | **2.3612** | 1.5366 | 1.0060 |
 | Transformer | windowed | 3.0223 ± 0.2665 | 3.4451 ± 1.3772 | 2.8079 | **2.3690** | 1.5392 | 0.9906 |
-| DLinear | windowed | — pending full run — | | | | | |
-| N-BEATS | windowed | — pending full run — | | | | | |
+| DLinear | windowed | 3.0065 ± 0.1466 | 3.3636 ± 0.7817 | 2.8914 | **2.5272** | 1.5897 | 1.0331 |
+| N-BEATS | windowed | 2.7999 ± 0.1909 | 3.0154 ± 0.6509 | 2.8027 | **2.3537** | 1.5342 | 0.9906 |
+| PatchTST | windowed | — pending full run — | | | | | |
 
 ¹ SARIMA's CV-train mean/std is dominated by fold 1's fit MSE of 247.9 (vs. 36–106 for folds 2–5) — treat this mean±std as unstable, not a clean estimate.
 ² Hybrid's CV-val mean/std is dominated by a single catastrophic fold (fold 5 val MSE = 3572.9, vs. 11.8–45.8 for the other folds) — see fold table below and [`caveats.md`](caveats.md).
 
-**Numeric pattern**: within the "windowed" family (LSTM/GRU/Transformer), test MSE clusters tightly around 2.3–2.4. Within the "recursive" family (MA/AR/ARIMA/SARIMA/Hybrid), test MSE ranges 11.6–28.8, roughly 5–12× higher. **Do not present this gap as "neural nets are 5–12× more accurate" without the caveat in `caveats.md`** — a large part of it is that the recursive family is solving a strictly harder task (a real 1152-step-ahead iterated forecast with compounding error, vs. a walk-forward one-step forecast that's handed the true recent history every time).
+**Numeric pattern**: within the "windowed" family (LSTM/GRU/Transformer/DLinear/N-BEATS), test MSE clusters tightly around **2.33–2.53** — a spread of under 10%, i.e. the five architectures are effectively tied on this dataset. Within the "recursive" family (MA/AR/ARIMA/SARIMA/Hybrid), test MSE ranges 11.6–28.8, roughly 5–12× higher. **Do not present this gap as "neural nets are 5–12× more accurate" without the caveat in `caveats.md`** — a large part of it is that the recursive family is solving a strictly harder task (a real 1152-step-ahead iterated forecast with compounding error, vs. a walk-forward one-step forecast that's handed the true recent history every time).
+
+**On the windowed family being tied**: N-BEATS (2.3537) and LSTM (2.3283) are separated by ~1% on test MSE, well inside the fold-to-fold noise visible in the CV std columns. The honest reading is that *the architecture barely matters here* — a one-step-ahead forecast on a smooth, slow-moving 10-minute temperature signal is close to its noise floor, and even the trivial-lookback LSTM saturates it. This is a legitimate and reportable thesis finding, but it should be stated as "no significant difference among modern architectures on this task" rather than ranking them.
+
+### As-run configurations for the two newest executed models
+
+These differ from what the notebooks originally shipped with, so quote these, not the paper defaults:
+
+- **DLinear**: `seq_len=96, pred_len=1, kernel_size=25, epochs=200, batch_size=32`, Adam `lr=1e-3`.
+- **N-BEATS**: `seq_len=10, pred_len=1, stacks=2, layers=1, layer_size=128, dropout=0.25, epochs=200, batch_size=64`, Adam `lr=1e-4`. This is a **heavily reduced** version of the paper-default generic config the notebook shipped with (30 stacks × 4 layers × 512 units, ~26.6M params, `seq_len=96`), which overfit: train MSE ≈ 0.26 vs test MSE ≈ 3.10. After the retune, train (2.8027) and test (2.3537) are consistent — no overfitting gap. Dropout had to be added to `NBeatsBlock` by hand because the vendored implementation has none.
 
 ## Fold-level detail (worth knowing before re-running significance tests)
 
@@ -67,5 +77,11 @@ LSTM is marginally best or tied-best at every interval except 4-min (where Trans
 
 ## Pending / not-yet-produced results
 
-- **DLinear** (`DLinear/notebooks/final_dlinear.ipynb`) and **N-BEATS** (`NBeats/notebooks/final_nbeats.ipynb`) have **no executed final numbers** — both notebooks are built, logic-validated via reduced-scale smoke tests, but have not been run at their full configured `epochs=200` (and N-BEATS's full `stacks=30`). Running them (ideally on a Colab GPU, especially for N-BEATS given its ~26.6M parameters) is the natural next step.
-- Once real numbers exist for DLinear/N-BEATS, natural follow-ups: (1) add their fold validation-MSE lists to `statistical_test.ipynb`'s significance analysis, (2) add them to `summary.ipynb`'s comparison (after resolving the save-path convention mismatch noted above), (3) decide whether they belong in the "windowed" family's tight 2.3–2.4 test-MSE cluster or not — since they use `seq_len=96` rather than LSTM/GRU's 1-step lookback, their result could plausibly differ from that cluster in either direction.
+- **PatchTST** (`PatchTST/notebooks/final_patchtst.ipynb`) has **no executed final numbers**. The notebook is built and validated against the real dataset (a 3-epoch run of the full pipeline — 5-fold CV, final fit, all figures — completed in ~61 s on CPU, so `epochs=200` extrapolates to roughly an hour on CPU, much less on GPU). All optional hyperparameter paths were smoke-verified too (early stopping + best-weight restore, `decomposition=True`, all 11 `pe` options, LayerNorm/relu/no-res-attn/pre-norm, alternative patch/stride, `individual`/`affine`/`subtract_last`). Running it at `epochs=200` is the immediate next step.
+  - Prior expectation, worth recording before the run so it can be checked honestly afterwards: given that five architectures already cluster within 10% of each other (see above), PatchTST most likely lands in the same 2.3–2.5 band rather than breaking away. Its ~16.8k parameters and RevIN normalization make it a good fit for this small dataset, but the task appears to be near its noise floor.
+
+### Follow-ups once PatchTST has numbers
+
+1. Add the DLinear, N-BEATS, and PatchTST **fold validation-MSE lists** to `statistical_test.ipynb` — it currently covers only the original 8 models. With the windowed family now this tightly clustered, a paired rank-based test across the 5 folds is the only defensible way to claim any ordering among them.
+2. Add all three to `summary.ipynb`'s comparison chart (requires resolving the save-path convention mismatch noted above — none of the three notebooks currently has its save cell uncommented).
+3. Re-examine the Hybrid fold-5 outlier before finalizing any significance analysis; it is what makes ANOVA/Tukey disagree with Friedman.
