@@ -2,7 +2,7 @@
 
 ## Research idea
 
-Univariate time series forecasting of an industrial biomass heater's serpentine coil inlet temperature, one step ahead, comparing classical statistical models, a hybrid statistical/neural model, and increasingly modern neural forecasters (RNNs → Transformer → linear/decomposition-based → basis-expansion → patch-based Transformer). The comparison is designed as a fair, protocol-matched benchmark: every model is evaluated under the same chronological split and the same metrics, so later notebooks were built by explicitly mirroring the earlier ones rather than designing independently.
+Univariate time series forecasting of an industrial biomass heater's serpentine coil inlet temperature, one step ahead, comparing classical statistical models, a hybrid statistical/neural model, and increasingly modern neural forecasters (RNNs → Transformer → linear/decomposition-based → basis-expansion → patch-based Transformer → all-MLP multiscale mixing). The comparison is designed as a fair, protocol-matched benchmark: every model is evaluated under the same chronological split and the same metrics, so later notebooks were built by explicitly mirroring the earlier ones rather than designing independently.
 
 ## Dataset
 
@@ -12,7 +12,7 @@ Univariate time series forecasting of an industrial biomass heater's serpentine 
 - Target column (current/canonical): **`Average T.F. Heater Serpentine Coil Inlet Temperature`**.
   - ⚠️ An older pipeline iteration used the column name `T.F. Heater Serpentine Coil Inlet Temperature` (no "Average" prefix) — see [`caveats.md`](caveats.md) for where this still shows up.
 - `data/sampling/sampled_{2,4,6,8,10}min.csv` — a **different, earlier** resampling of the signal: `sampled_2min.csv` starts at `2024-06-22 00:00:00` (a different date range from `final_df_002.csv`) and uses the old no-"Average" column name. Only used by the root-level "second experiment" cross-interval generalization notebook (see [`results.md`](results.md)); **not** used by any of the per-model training notebooks, which all standardize on the 10-minute `final_df_002.csv`.
-  - ⚠️ Because of this, the `2min` token in filenames under `models/` (and in the commented-out save paths inside the DLinear/N-BEATS/PatchTST notebooks) is **misleading** — see [`caveats.md`](caveats.md).
+  - ⚠️ Because of this, the `2min` token in filenames under `models/` (and in the commented-out save paths inside the DLinear/N-BEATS/PatchTST notebooks; TimeMixer's uses `_10min` instead) is **misleading** — see [`caveats.md`](caveats.md).
 
 ## Repository map
 
@@ -30,6 +30,8 @@ NBeats/                     vendored ElementAI N-BEATS repo (reference only) + n
                             + README.md (thesis-specific doc — no vendored README existed to conflict with)
 PatchTST/                   vendored PatchTST repo incl. Formers/ (reference only)
                             + notebooks/final_patchtst.ipynb + EXPERIMENT.md (thesis-specific doc)
+TimeMixer/                  vendored TimeMixer repo (reference only)
+                            + notebooks/final_timemixer.ipynb + EXPERIMENT.md (thesis-specific doc)
 models/                     saved model artifacts + metrics CSVs — MIXED VINTAGE, see caveats.md
 results/                    exported IEEE figures per model (DLinear.png, NBeats.png, LSTM.png, ...)
 summary.ipynb               (root) cross-model test-metric comparison tool, reads per-model summary CSVs
@@ -62,7 +64,7 @@ docs/                       <- you are here. Persistent knowledge base for agent
    }
    ```
    Figure sizes: `(3.5, 2.4)` for single-column IEEE figures, `(6.8, 2.6)` for double/normalized+original side-by-side panels.
-6. **Standard training budget for gradient-based models** — `epochs = 200` and `batch_size = 64` are the shared baseline (LSTM, GRU, Transformer, Hybrid's LSTM leg, N-BEATS, PatchTST). One exception: the executed DLinear run used `batch_size = 32`. See [`models.md`](models.md) for each model's actual as-run configuration and where its own recipe (optimizer, LR schedule, loss) departs from a plain Adam+MSE default.
+6. **Standard training budget for gradient-based models** — `epochs = 200` and `batch_size = 64` are the shared baseline (LSTM, GRU, Transformer, Hybrid's LSTM leg, N-BEATS, PatchTST, TimeMixer). One exception: the executed DLinear run used `batch_size = 32`. See [`models.md`](models.md) for each model's actual as-run configuration and where its own recipe (optimizer, LR schedule, loss) departs from a plain Adam+MSE default.
 7. **Reporting structure** — every notebook ends with the same 4-row summary table: `CV train (5-fold)`, `CV validation (5-fold)`, `Final development train (single)`, `Untouched test (single)`, each with mean ± std where applicable.
 
 Read [`caveats.md`](caveats.md) before assuming any two models' numbers are apples-to-apples — the split/metric protocol is shared, but **how the untouched test set is fed to the model at inference time differs by model family**, which matters a lot.
