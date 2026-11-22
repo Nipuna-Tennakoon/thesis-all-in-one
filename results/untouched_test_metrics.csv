@@ -1,0 +1,17 @@
+model,family,test_mse,test_rmse,test_mae,source,notebook
+Hybrid,Deep,2.156749,1.468588,0.951027,transcribed fallback,hybrid-models/notebooks/Hybrid_ExpandingWindow_Training.ipynb
+LSTM,Deep,2.3283,1.5259,0.9858,printed block,lstm-gru-models/notebooks/final_lstm.ipynb
+N-BEATS,Deep,2.3537,1.5342,0.9906,printed block,NBeats/notebooks/final_nbeats.ipynb
+GRU,Deep,2.3612,1.5366,1.006,printed block,lstm-gru-models/notebooks/final_gru.ipynb
+Transformer,Deep,2.369,1.5392,0.9906,printed block,transformer-models/notebooks/train.ipynb
+AUNET,Deep,2.3732,1.5405,0.9801,printed block,AUNet/notebooks/final_aunet.ipynb
+DLinear,Deep,2.5272,1.5897,1.0331,printed block,DLinear/notebooks/final_dlinear.ipynb
+TimeMixer,Deep,2.5575,1.5992,1.0294,printed block,TimeMixer/notebooks/final_timemixer.ipynb
+PatchTST,Deep,2.5905,1.6095,1.0582,printed block,PatchTST/notebooks/final_patchtst.ipynb
+TimesFM,Foundation,2.6138,1.6167,1.0012,printed block,TimesFM/notebooks/final_timesfm.ipynb
+Chronos,Foundation,2.6805,1.6372,1.0387,printed block,Chronos/notebooks/final_chronos.ipynb
+TimeXer,Deep,4.0324,2.0081,1.5444,printed block,TimeXer/notebooks/final_timexer.ipynb
+SARIMA,Classical,14.6664,3.8297,3.0042,summary row,statistical-models/notebooks/sarima_forecast.ipynb
+ARIMA,Classical,14.8248,3.8503,3.0387,summary row,statistical-models/notebooks/arima_forecast.ipynb
+AR,Classical,14.9181,3.8624,3.0539,summary row,statistical-models/notebooks/ar_forecast.ipynb
+MA,Classical,28.8205,5.3685,4.5202,summary row,statistical-models/notebooks/moving_average_forecast.ipynb
