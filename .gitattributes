@@ -1,0 +1,5 @@
+# spec DL3: the SHA-256 values in the spec (and config.yml) were taken from CRLF copies of
+# the data files. Git stores them with LF, so a checkout on Linux or macOS would give other
+# bytes and fail the hash check. This rule writes the CSV files with CRLF on every machine,
+# so every checkout has the bytes the spec fixes. The stored files themselves are unchanged.
+/data/**/*.csv text eol=crlf
