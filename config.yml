@@ -143,7 +143,7 @@ models:                                    # MD1: the 16 Study A models
     estimator: SARIMAX                     # as run: statsmodels.tsa.statespace.sarimax.SARIMAX
     order: [1, 0, 5]                       # MD3
     trend: n                               # as run: SARIMAX default (no trend term)
-    seasonal_order: [1, 1, 1, 120]         # MD3, MD6: s = 120 until ADR-003 D3 is answered
+    seasonal_order: [1, 1, 1, 6]         # MD3, MD6: s = 120 until ADR-003 D3 is answered
     enforce_stationarity: false            # MD3
     enforce_invertibility: false           # MD3
 
