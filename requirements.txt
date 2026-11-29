@@ -25,15 +25,35 @@
 # PyPI ones (which are CUDA 13 as of torch 2.10+).
 --extra-index-url https://download.pytorch.org/whl/cu124
 
+# spec RP7: pinned to the versions of the previous (as-run) experiments, user decision
+# 2026-11-29. Each version is taken from the saved outputs of an executed notebook; a
+# package whose as-run version is not recorded anywhere is marked so.
+
 # --- Core scientific stack ---
-numpy
-pandas
-matplotlib
+# As run in Colab, Python 3.12.13 (pip output saved in
+# hybrid-models/notebooks/Hybrid_ExpandingWindow_Training.ipynb).
+numpy==2.0.2
+pandas==2.2.2
+scipy==1.16.3          # spec ST1, ST3: statistical tests (common/dm_test.py)
+scikit-learn==1.6.1
+statsmodels==0.14.6
+pmdarima==2.1.1
+# Charts: as on the computer that ran plot_test_metrics.ipynb and statistical_test.ipynb
+# (Python 3.12.10).
+matplotlib==3.9.1; sys_platform != "win32"
+matplotlib==3.9.1.post1; sys_platform == "win32"   # 3.9.1's Windows wheels, reissued (same code)
+seaborn==0.13.2       # spec FG1: the Fig 6.9 heat map (common/plot_style.py)
+# New in this round (spec CF6): the version the step-2 runs used.
+pyyaml==6.0.1          # config.yml is read through common/config.py
 ipython
-scikit-learn
-statsmodels
-pmdarima
 ipykernel
+
+# --- Foundation models, zero-shot (spec FT9) ---
+transformers==5.13.1   # TimesFM 2.0, as run (final_timesfm.ipynb printed it; with torch 2.11.0)
+chronos-forecasting    # Chronos-Bolt; as-run version not recorded ("already installed")
+
+# --- Tests of common/ (CPU only) ---
+pytest==9.1.1
 
 # --- Deep learning (GPU-enabled) ---
 tensorflow[and-cuda]==2.21.*

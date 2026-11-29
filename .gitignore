@@ -1,3 +1,18 @@
 *.png
 *.pdf
 TimeXer-main
+
+# Python and test caches
+__pycache__/
+.pytest_cache/
+
+# Local virtual environment with the pinned CPU packages of requirements.txt (spec RP7)
+.venv/
+
+# Outputs of smoke runs with config_trial.yml (spec CF4, SS0c): never thesis results
+results_trial/
+models_trial/
+
+# Transient files of common/io.py (temporary file before the rename, write lock)
+.*.tmp
+.*.lock

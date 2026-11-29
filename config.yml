@@ -1,0 +1,581 @@
+# =============================================================================
+# config.yml: every parameter and path of the experiments (spec CF1, CF2).
+#
+# Governed by docs/specifications_v1.md. The values here are the thesis-run
+# values and equal the spec exactly (CF4). Changing one for a thesis run is a
+# spec change: specifications_v2.md first (G3).
+# Exploratory runs use a copy (e.g. config_trial.yml, passed to load_config()
+# by name) with its own results and models folders, so trial and thesis
+# results never mix (CF4).
+#
+# Read only through common/config.py: load_config() (CF3). A notebook selects
+# only its own model section, e.g. cfg.models.lstm (CF3).
+# Paths are relative to the repo root unless a comment says otherwise.
+# "as run" marks a setting taken from the executed notebook that MD7 does not
+# list; MD2 and TR2 keep such settings unchanged.
+# =============================================================================
+
+# Model families written into every metric file (MD1).
+families: [baseline, statistical, deep_learning, foundation]
+
+paths:
+  data_dir: data                           # DL1, DL2: local data folder, searched first
+
+  data_files:                              # relative to data_dir
+    study_a: final_df_002.csv              # DA1: 10-min series (Study A)
+    study_b:                               # DA2, SP5: 2-min split files (Study B)
+      train: sampling/2min_train.csv
+      val: sampling/2min_val.csv
+      test:                                # sampling interval (min) -> test file
+        2: sampling/2min_test.csv
+        4: sampling/4min_test.csv
+        6: sampling/6min_test.csv
+        8: sampling/8min_test.csv
+        10: sampling/10min_test.csv
+
+  data_sha256:                             # DL3: SHA-256 of the repo copies (2026-11-28)
+    final_df_002.csv: 5a1cd0d6601eb7306db7c4dbe6ffe769a0008c2b5203f952b7be342a5cc0eacb
+    sampling/2min_train.csv: 1121516ea4e538a3dd76a30eb4f4152697a8904303df3987705f92d76db0a1f3
+    sampling/2min_val.csv: ec25b366fa3722f77dbe54cf6ff9b401c5a55857c2d51de045d107238a07139e
+    sampling/2min_test.csv: 17a7590696e8d5c2628c0decf35aa39b13676d12731c0d9e5f410de12db24625
+    sampling/4min_test.csv: 196815a808c1ab4e113aa82a5996c5f2c303f72517fd0dcdc6b002fd26dbd03c
+    sampling/6min_test.csv: 5af7301c264c26be2e0a19fce9bd8a5ea5a7bc590efa6e400eb0ff96bd9fbfb0
+    sampling/8min_test.csv: 79af822b36b49b4d4aab28f5790274661955fd51c729138e0c6b81bf62873061
+    sampling/10min_test.csv: 450aa76b6147f42c6169a71170b79a31ca5c3daaaad6e4aa57653d9d9896449c
+
+  eda_files:                               # DL5, CF6: files the EDA notebooks read (relative to data_dir;
+                                           # not in the repo unless noted, then found on Drive, DL2;
+                                           # no fixed hash: printed and logged, DL3)
+    final_df_001: final_df_001.csv         # in repo data/; read by eda/data_cleaning, eda/visualizations_ieee
+    sampled_2min: sampling/sampled_2min.csv   # in repo data/sampling/; read by eda/data_processing, main.ipynb
+    aug_sep_g1: merged/aug_sep_g1.csv      # raw SCADA groups, read by eda/feature_selection
+    aug_sep_g2: merged/aug_sep_g2.csv
+    aug_sep_g3: merged/aug_sep_g3.csv
+    aug_sep_g4: merged/aug_sep_g4.csv
+  eda_outputs:                             # CF6: files the EDA notebooks write (relative to data_dir)
+    final_df: final_df.csv                 # written by eda/feature_selection.ipynb
+
+  drive:                                   # DL2, DL6: Google Drive, used only as a fallback
+    colab_mount_point: /content/drive      # where Colab mounts Drive (only when a file is not local)
+    colab_root: /content/drive/MyDrive     # Drive root in Colab
+    root_env_var: THESIS_DRIVE_ROOT        # elsewhere: environment variable naming the Drive root
+    thesis_folder: MSC Research Thesis     # the current folder on Drive
+    results_folder: results                # DL6: outputs are copied to <thesis_folder>/results/
+    models_folder: models                  # MO1: model files are copied to <thesis_folder>/models/
+
+  results_dir: results                     # RP1, DL6: every output of the round
+  forecasts_dir: forecasts/studyA          # RP1: <model>.csv.gz (relative to results_dir)
+  figures_dir: figures                     # FG1: PNG and PDF charts (relative to results_dir)
+  tables_dir: tables                       # PL1, PL2, RP6: thesis tables and test results as CSV (relative to results_dir)
+  manifests_dir: manifests                 # RP3: one JSON manifest per run (relative to results_dir)
+  models_dir: models                       # MO1: final model files
+  model_subdirs:                           # MO1, relative to models_dir: <subdir>/<model>/
+    study_a: studyA
+    study_b: studyB
+
+  metrics_files:                           # relative to results_dir
+    test: test_metrics.csv                 # MT1, MT2: Study A test metrics
+    fold: fold_metrics.csv                 # MT3: Study A per-fold metrics
+    sampling_test: sampling_test_metrics.csv   # MT1, MT2: Study B test metrics
+    sampling_fit: sampling_fit_metrics.csv     # MT1b: Study B train/validation metrics
+
+  archive:                                 # CL2: copy of results/ and models/ made before the clean start
+    local_dir: ../archive/2026-11-29_before_rerun    # outside the repo (Repos/archive/...)
+    drive_dir: archive/2026-11-29_before_rerun       # under <Drive root>/<thesis_folder>/
+
+data:                                      # DA1, DA2, DA5, DA7: univariate, the average of the two sensors
+  time_column: Date Time
+  study_a_target: Average T.F. Heater Serpentine Coil Inlet Temperature
+  study_b_target: T.F. Heater Serpentine Coil Inlet Temperature
+
+study_a:
+  n_rows: 5760                             # DA1: 2024-08-01 06:40 -> 2024-09-10 06:30
+  step_min: 10                             # DA1, R0.3: minutes per step; lead time = 10 * h min
+  development_rows: 4608                   # SP1: rows 0-4607; the test set is rows 4608-5759
+  block_rows: 768                          # SP2: six development blocks of 768 rows
+  n_folds: 5                               # SP3: fold k trains on B1..Bk, validates on B(k+1)
+  lookback: 72                             # R0.6, FT10: L = 12 h
+  horizon: 6                               # R0.3, FT10: H = 6 steps = 60 min
+  train_metric_start_row: 240              # ME6: training error from target row 240 (origins t >= 239)
+  seed: 2021                               # TR3: set again before every fit
+
+training:                                  # MD7, TR1-TR4: common to the nine trained models
+  loss: mse                                # FT6: MSE averaged equally over the H outputs (scaled)
+  optimizer: adam                          # MD7
+  epochs: 200                              # MD7, TR1: all epochs, final weights, no early stopping
+  shuffle: false                           # MD7: mini-batches taken in order
+  scaling: minmax                          # PP1, PP2: [0, 1], fitted on the training rows only
+
+models:                                    # MD1: the 16 Study A models
+  persistence:
+    name: Persistence
+    family: baseline
+    notebook: statistical-models/notebooks/persistence_forecast.ipynb   # new notebook (spec section 13, step 2)
+
+  ma:
+    name: MA
+    family: statistical
+    notebook: statistical-models/notebooks/moving_average_forecast.ipynb
+    window: 4                              # MD3, FT8: mean of the last 4 values, for every h
+
+  ar:
+    name: AR
+    family: statistical
+    notebook: statistical-models/notebooks/ar_forecast.ipynb
+    lags: 5                                # MD3
+    trend: c                               # as run: AutoReg default (constant)
+
+  arima:
+    name: ARIMA
+    family: statistical
+    notebook: statistical-models/notebooks/arima_forecast.ipynb
+    estimator: ARIMA                       # as run: statsmodels.tsa.arima.model.ARIMA
+    order: [1, 0, 5]                       # MD3
+    trend: c                               # MD3: with constant
+    seasonal_order: [0, 0, 0, 0]
+    enforce_stationarity: true             # as run: ARIMA class default
+    enforce_invertibility: true            # as run: ARIMA class default
+
+  sarima:
+    name: SARIMA
+    family: statistical
+    notebook: statistical-models/notebooks/sarima_forecast.ipynb
+    estimator: SARIMAX                     # as run: statsmodels.tsa.statespace.sarimax.SARIMAX
+    order: [1, 0, 5]                       # MD3
+    trend: n                               # as run: SARIMAX default (no trend term)
+    seasonal_order: [1, 1, 1, 120]         # MD3, MD6: s = 120 until ADR-003 D3 is answered
+    enforce_stationarity: false            # MD3
+    enforce_invertibility: false           # MD3
+
+  lstm:
+    name: LSTM
+    family: deep_learning
+    notebook: lstm-gru-models/notebooks/final_lstm.ipynb
+    units: [75, 30, 30]                    # MD7: LSTM(75) -> LSTM(30) -> LSTM(30) -> Dense(H)
+    learning_rate: 1.0e-3                  # MD7 (Keras Adam default, as run)
+    lr_schedule: constant
+    batch_size: 64
+
+  gru:
+    name: GRU
+    family: deep_learning
+    notebook: lstm-gru-models/notebooks/final_gru.ipynb
+    units: [75, 30, 30]                    # MD7: GRU(75) -> GRU(30) -> GRU(30) -> Dense(H)
+    learning_rate: 1.0e-3                  # MD7 (Keras Adam default, as run)
+    lr_schedule: constant
+    batch_size: 64
+
+  hybrid:
+    name: Hybrid
+    family: deep_learning
+    notebook: hybrid-models/notebooks/Hybrid_ExpandingWindow_Training.ipynb
+    lstm_units: 50                         # MD7: LSTM(50) -> Dense(50, ReLU) -> Dense(50, ReLU) -> Dense(H)
+    dense_units: [50, 50]
+    dense_activation: relu
+    learning_rate: 1.0e-3
+    lr_schedule: constant
+    batch_size: 64
+    residual_arima:                        # MD5: one ARIMA on the one-step training residuals (scaled)
+      start_p: 0                           # as run (auto_arima call)
+      start_q: 0                           # as run
+      max_p: 3                             # MD5
+      max_q: 3                             # MD5
+      d: null                              # MD5: d chosen automatically
+      seasonal: false                      # MD5
+      stepwise: true                       # MD5
+      fallback_order: [1, 0, 0]            # as run: used only if auto_arima fails
+
+  transformer:
+    name: Transformer
+    family: deep_learning
+    notebook: transformer-models/notebooks/train.ipynb
+    d_model: 250                           # MD7: input value added to a sinusoidal positional encoding
+    n_heads: 10                            # MD7
+    n_layers: 2                            # MD7
+    d_ff: 2048                             # MD7 (PyTorch default, as run)
+    dropout: 0.0                           # MD7
+    causal_mask: true                      # MD7; output head Linear(d_model -> H) on the last position (MD8)
+    learning_rate: 5.0e-4                  # MD7
+    lr_schedule: step_lr                   # MD7: StepLR, stepped once per epoch
+    lr_step_epochs: 1
+    lr_gamma: 0.95
+    grad_clip_norm: 0.7                    # MD7
+    batch_size: 64
+
+  nbeats:
+    name: N-BEATS
+    family: deep_learning
+    notebook: NBeats/notebooks/final_nbeats.ipynb
+    basis: generic                         # MD7
+    n_blocks: 2                            # MD7 (as-run name: stacks)
+    n_layers: 1                            # MD7 (as-run name: layers)
+    layer_size: 128                        # MD7
+    dropout: 0.25                          # MD7
+    learning_rate: 1.0e-4                  # MD7
+    lr_schedule: halving                   # as run (TR2): lr x 0.5 every max(1, epochs // 3) epochs
+    lr_decay_factor: 0.5
+    lr_decay_divisor: 3
+    grad_clip_norm: 1.0                    # MD7
+    batch_size: 64
+
+  dlinear:
+    name: DLinear
+    family: deep_learning
+    notebook: DLinear/notebooks/final_dlinear.ipynb
+    moving_avg_kernel: 25                  # MD7: decomposition + two linear heads Linear(L -> H)
+    learning_rate: 4.0e-4                  # MD7
+    lr_schedule: constant
+    batch_size: 32                         # MD7, RV15: as run
+
+  patchtst:
+    name: PatchTST
+    family: deep_learning
+    notebook: PatchTST/notebooks/final_patchtst.ipynb
+    patch_len: 16                          # MD7
+    stride: 8                              # MD7
+    padding_patch: end                     # as run: one extra patch, so 9 patches for L = 72 (MD7)
+    n_layers: 3                            # MD7 (as-run name: e_layers)
+    d_model: 16                            # MD7
+    n_heads: 4                             # MD7
+    d_ff: 128                              # MD7
+    dropout: 0.3                           # MD7
+    attn_dropout: 0.0                      # as run
+    head_dropout: 0.0                      # as run: dropout in the flatten head
+    norm: BatchNorm                        # as run
+    activation: gelu                       # as run
+    res_attention: true                    # as run
+    pre_norm: false                        # as run
+    pe: zeros                              # as run: positional encoding
+    learn_pe: true                         # as run
+    revin: true                            # MD7
+    revin_affine: false                    # as run
+    subtract_last: false                   # as run
+    decomposition: false                   # as run
+    kernel_size: 25                        # as run; used only when decomposition is true
+    individual: false                      # as run
+    fc_dropout: 0.3                        # as run; used only by the pretrain head, which is off
+    learning_rate: 1.0e-4                  # MD7: OneCycle max lr
+    lr_schedule: onecycle                  # MD7: stepped per batch, PyTorch defaults otherwise
+    pct_start: 0.3                         # as run
+    batch_size: 64
+
+  timemixer:
+    name: TimeMixer
+    family: deep_learning
+    notebook: TimeMixer/notebooks/final_timemixer.ipynb
+    n_layers: 2                            # MD7: PDM blocks (as-run name: e_layers)
+    down_sampling_layers: 3                # MD7
+    down_sampling_window: 2                # MD7: scales 72/36/18/9
+    down_sampling_method: avg              # as run
+    decomp_method: moving_avg              # as run
+    moving_avg: 25                         # MD7
+    top_k: 5                               # as run; used only when decomp_method is dft_decomp
+    label_len: 0                           # as run; not used on the forecasting path
+    use_future_temporal_feature: false     # as run: no calendar features are passed
+    d_model: 16                            # MD7
+    d_ff: 32                               # MD7
+    dropout: 0.1                           # MD7
+    channel_independence: true             # as run (1)
+    use_norm: true                         # as run (1)
+    embed: timeF                           # as run
+    freq: h                                # as run
+    learning_rate: 1.0e-2                  # MD7: OneCycle max lr
+    lr_schedule: onecycle                  # MD7: stepped per batch, PyTorch defaults otherwise
+    pct_start: 0.2                         # as run
+    batch_size: 64
+
+  aunet:
+    name: AUNet
+    family: deep_learning
+    notebook: AUNet/notebooks/final_aunet.ipynb
+    basis: generic                         # MD7: N-BEATS generic backbone
+    n_blocks: 2                            # MD7 (as-run name: stacks)
+    n_layers: 1                            # MD7 (as-run name: layers)
+    layer_size: 128                        # MD7
+    dropout: 0.25                          # MD7
+    n_heads: 4                             # MD7: attention sublayer
+    attn_d_model: 32                       # MD7
+    attn_dropout: 0.0                      # as run
+    pe: none                               # as run: no positional encoding in the attention sublayer
+    weight_decay: 0.0                      # as run
+    learning_rate: 1.0e-4                  # MD7
+    lr_schedule: halving                   # as run (TR2): the N-BEATS step decay
+    lr_decay_factor: 0.5
+    lr_decay_divisor: 3
+    grad_clip_norm: 1.0                    # MD7
+    batch_size: 64
+
+  timesfm:
+    name: TimesFM
+    family: foundation
+    notebook: TimesFM/notebooks/final_timesfm.ipynb
+    model_id: google/timesfm-2.0-500m-pytorch   # MD7: TimesFM 2.0 (500M), zero-shot
+    context: 72                            # FT9, D12: the same 72 steps as L (padded internally)
+    point_forecast: mean                   # FT9
+    frequency_id: 0                        # CF2: high frequency (sub-daily)
+    attn_implementation: sdpa              # as run
+    inference_batch_size: 256              # as run on GPU (32 on CPU); does not change the forecasts
+
+  chronos:
+    name: Chronos
+    family: foundation
+    notebook: Chronos/notebooks/final_chronos.ipynb
+    model_id: amazon/chronos-bolt-small    # MD7: Chronos-Bolt small, zero-shot
+    context: 72                            # FT9, D12
+    point_forecast: median                 # FT9
+    quantile_levels: [0.1, 0.5, 0.9]       # as run; the median is the 0.5 level
+    torch_dtype: float32                   # as run
+    inference_batch_size: 256              # as run; does not change the forecasts
+
+scoring:
+  report_h: [1, 6]                         # ME5, RP6, ST1: horizons shown in the thesis (10, 60 min)
+  choice_h: 6                              # ME7: the horizon that decides the Objective 2 choice
+  reference_model: persistence             # ME3 skill, ST1, ME7
+  dm:                                      # ST1: Diebold-Mariano test on the test set at every h
+    loss: squared_error
+    alternative: two-sided
+    hac_lag: h-1                           # HAC variance with lag h - 1
+    hln_correction: true                   # Harvey-Leybourne-Newbold small-sample correction
+    compare_with: [persistence, arima]     # each model against these ...
+    best_vs_others: true                   # ... and the best model against each other model
+  holm_alpha: 0.05                         # ST1: Holm correction within each horizon
+  fold_tests:                              # ST3: on the fold validation MSE, method unchanged
+    h: [1, 6]
+    tests: [friedman, tukey_hsd, wilcoxon_holm, paired_t]
+  test_models: [persistence, ma, ar, arima, sarima, lstm, gru, hybrid, transformer,
+                nbeats, dlinear, patchtst, timemixer, aunet, timesfm, chronos]   # ST1, ST3: all 16
+
+study_b:
+  models:                                  # the nine sampling notebooks (SS0, SS0b) and persistence (SS1)
+    persistence:
+      name: Persistence
+      family: baseline
+      notebook: statistical-models/notebooks/persistence_sampling.ipynb   # new notebook (SS1, section 13 step 5)
+      asrun_commit: null                   # new in this round: no as-run version
+      rerun: true                          # executed in this round
+      settings: {}                         # SS1: y_hat(t+1) = y(t) within each test set; nothing to set
+    lstm:
+      name: LSTM
+      family: deep_learning
+      notebook: lstm-gru-models/notebooks/lstm_sampling.ipynb
+      asrun_commit: d99c0563a890841a63f0c4a0db6ca7f2ce349f8c   # CL3, G5: commit of the executed notebook (as-run outputs)
+      rerun: false                         # SS0c: not re-executed; its as-run rows are kept (CL3)
+      settings:                            # SS0b: as run; cell numbers of the as-run notebook (d99c056)
+        lookback: 1                        # cell 10
+        epochs: 200                        # cell 9
+        batch_size: 64                     # cell 9
+        learning_rate: 1.0e-3              # cell 9: optimizer='adam', the Keras default
+        units: [75, 30, 30]                # cell 9: three LSTM layers
+        restore_best_weights: true         # cell 12: ModelCheckpoint(save_best_only) + load_weights
+        seed: null                         # no seed set
+    gru:
+      name: GRU
+      family: deep_learning
+      notebook: lstm-gru-models/notebooks/gru_sampling.ipynb
+      asrun_commit: d99c0563a890841a63f0c4a0db6ca7f2ce349f8c
+      rerun: false
+      settings:
+        lookback: 1                        # cell 10
+        epochs: 200                        # cell 9
+        batch_size: 64                     # cell 9
+        learning_rate: 1.0e-3              # cell 9: optimizer='adam', the Keras default
+        units: [75, 30, 30]                # cell 9: three GRU layers
+        restore_best_weights: true         # cell 12
+        seed: null                         # no seed set
+    hybrid:
+      name: Hybrid
+      family: deep_learning
+      notebook: hybrid-models/notebooks/hybrid_sampling.ipynb
+      asrun_commit: d99c0563a890841a63f0c4a0db6ca7f2ce349f8c
+      rerun: false
+      settings:
+        lookback: 10                       # cell 4: n_lags
+        epochs: 200                        # cell 4
+        batch_size: 64                     # cell 4
+        learning_rate: 1.0e-3              # cell 4 (Adam)
+        number_nodes: 50                   # cell 4: LSTM units and both Dense ReLU widths
+        restore_best_weights: true         # cell 12
+        seed: 42                           # cell 2: SEED (random, numpy, tf.random)
+        residual_arima:                    # cell 9: auto_arima on the LSTM training residuals
+          start_p: 0
+          start_q: 0
+          max_p: 3
+          max_q: 3
+          d: null                          # auto_arima chooses d
+          seasonal: false
+          stepwise: true
+          error_action: ignore
+          min_errors: 5                    # fewer residuals: fallback order, no search
+          fallback_order: [1, 0, 0]
+    transformer:
+      name: Transformer
+      family: deep_learning
+      notebook: transformer-models/notebooks/transformer_sampling.ipynb
+      asrun_commit: d99c0563a890841a63f0c4a0db6ca7f2ce349f8c
+      rerun: true                          # SS5, D21: re-run with min-max scaling and seed 2021
+      settings:                            # SS0b: as run (cell numbers of the as-run notebook, d99c056), except SS5
+        lookback: 10                       # cell 3 (input_window)
+        output_window: 1                   # cell 3
+        epochs: 200                        # cell 3
+        batch_size: 64                     # cell 3
+        learning_rate: 5.0e-4              # cell 3 (lr); Adam
+        feature_size: 250                  # cell 10 (transformer() default)
+        num_layers: 2                      # cell 10 (transformer() default)
+        nhead: 10                          # cell 10 (TransformerEncoderLayer)
+        dropout: 0.0                       # cell 10 (transformer() default)
+        grad_clip_norm: 0.7                # cell 14 (clip_grad_norm_)
+        lr_step_epochs: 1.0                # cell 20 (StepLR step_size, stepped once per epoch)
+        lr_gamma: 0.95                     # cell 20 (StepLR gamma)
+        eval_batch_size: 1000              # cells 15, 16 (inference chunk size)
+        restore_best_weights: true         # cell 20 (best validation MSE weights restored)
+        seed: 2021                         # SS5 (as run: none)
+        scaling: minmax_train              # SS5 (as run: cumulative log-returns, training inputs x2, RV4)
+    nbeats:
+      name: N-BEATS
+      family: deep_learning
+      notebook: NBeats/notebooks/nbeats_sampling.ipynb
+      asrun_commit: d99c0563a890841a63f0c4a0db6ca7f2ce349f8c
+      rerun: false
+      settings:
+        lookback: 10                       # cell 11 (seq_len)
+        pred_len: 1                        # cell 11
+        stacks: 2                          # cell 11
+        layers: 1                          # cell 11
+        layer_size: 128                    # cell 11
+        dropout: 0.25                      # cell 11
+        batch_size: 64                     # cell 11
+        epochs: 200                        # cell 11
+        learning_rate: 1.0e-4              # cell 11 (lr = 0.0001)
+        grad_clip_norm: 1.0                # cell 11
+        eval_batch_size: 1024              # cell 11: prediction mini-batch size only
+        lr_decay_factor: 0.5               # cell 11 (train_nbeats): lr x 0.5 every max(1, epochs // 3) epochs
+        lr_decay_divisor: 3                # cell 11 (train_nbeats)
+        restore_best_weights: true         # cell 14 (restore_best=True)
+        seed: null                         # no seed set anywhere in the notebook
+    dlinear:
+      name: DLinear
+      family: deep_learning
+      notebook: DLinear/notebooks/dlinear_sampling.ipynb
+      asrun_commit: d99c0563a890841a63f0c4a0db6ca7f2ce349f8c
+      rerun: false
+      settings:
+        lookback: 96                       # cell 11 (seq_len)
+        pred_len: 1                        # cell 11
+        kernel_size: 25                    # cell 11
+        batch_size: 32                     # cell 11
+        epochs: 200                        # cell 11
+        learning_rate: 4.0e-4              # cell 11 (lr = 0.0004)
+        restore_best_weights: true         # cell 14 (restore_best=True)
+        seed: null                         # no seed set anywhere in the notebook
+    patchtst:
+      name: PatchTST
+      family: deep_learning
+      notebook: PatchTST/notebooks/patchtst_sampling.ipynb
+      asrun_commit: d99c0563a890841a63f0c4a0db6ca7f2ce349f8c
+      rerun: false
+      settings:                            # SS0b: as run (cell numbers of the as-run notebook, d99c056)
+        lookback: 10                       # cell 9 (seq_len)
+        pred_len: 1                        # cell 9
+        enc_in: 1                          # cell 9
+        patch_len: 16                      # cell 9
+        stride: 8                          # cell 9
+        padding_patch: end                 # cell 9
+        e_layers: 3                        # cell 9
+        n_heads: 4                         # cell 9
+        d_model: 16                        # cell 9
+        d_ff: 128                          # cell 9
+        norm: BatchNorm                    # cell 9
+        activation: gelu                   # cell 9
+        res_attention: true                # cell 9
+        pre_norm: false                    # cell 9
+        pe: zeros                          # cell 9
+        learn_pe: true                     # cell 9
+        dropout: 0.3                       # cell 9
+        fc_dropout: 0.3                    # cell 9
+        head_dropout: 0.0                  # cell 9
+        attn_dropout: 0.0                  # cell 9
+        revin: true                        # cell 9
+        affine: false                      # cell 9
+        subtract_last: false               # cell 9
+        decomposition: false               # cell 9
+        kernel_size: 25                    # cell 9
+        individual: false                  # cell 9
+        learning_rate: 1.0e-4              # cell 9 (OneCycleLR max_lr)
+        pct_start: 0.3                     # cell 9
+        batch_size: 64                     # cell 9
+        epochs: 200                        # cell 9
+        use_early_stopping: false          # cell 9; cell 18 sets it to restore_best_weights before training
+        patience: 20                       # cell 9; cell 18 sets patience = epochs before training
+        restore_best_weights: true         # cell 18 (use_early_stopping = True, patience = epochs)
+        seed: 2021                         # cell 9 (random_seed)
+    timemixer:
+      name: TimeMixer
+      family: deep_learning
+      notebook: TimeMixer/notebooks/timemixer_sampling.ipynb
+      asrun_commit: d99c0563a890841a63f0c4a0db6ca7f2ce349f8c
+      rerun: false
+      settings:                            # SS0b: as run (cell numbers of the as-run notebook, d99c056)
+        lookback: 10                       # cell 9 (seq_len)
+        pred_len: 1                        # cell 9
+        label_len: 0                       # cell 9
+        enc_in: 1                          # cell 9
+        c_out: 1                           # cell 9
+        down_sampling_layers: 3            # cell 9
+        down_sampling_window: 2            # cell 9
+        down_sampling_method: avg          # cell 9
+        e_layers: 2                        # cell 9
+        d_model: 16                        # cell 9
+        d_ff: 32                           # cell 9
+        dropout: 0.1                       # cell 9
+        decomp_method: moving_avg          # cell 9
+        moving_avg: 25                     # cell 9
+        top_k: 5                           # cell 9
+        channel_independence: 1            # cell 9
+        use_norm: 1                        # cell 9
+        use_future_temporal_feature: 0     # cell 9
+        embed: timeF                       # cell 9
+        freq: h                            # cell 9
+        learning_rate: 1.0e-2              # cell 9 (OneCycleLR max_lr)
+        pct_start: 0.2                     # cell 9
+        batch_size: 64                     # cell 9
+        epochs: 200                        # cell 9
+        use_early_stopping: false          # cell 9; cell 18 sets it to restore_best_weights before training
+        patience: 20                       # cell 9; cell 18 sets patience = epochs before training
+        restore_best_weights: true         # cell 18 (use_early_stopping = True, patience = epochs)
+        seed: 2021                         # cell 9 (random_seed)
+    aunet:
+      name: AUNet
+      family: deep_learning
+      notebook: AUNet/notebooks/aunet_sampling.ipynb
+      asrun_commit: d99c0563a890841a63f0c4a0db6ca7f2ce349f8c
+      rerun: false
+      settings:
+        scaler_mode: train_only            # cell 8 (cell 16 asserts it)
+        lookback: 10                       # cell 8 (seq_len)
+        pred_len: 1                        # cell 8
+        stacks: 2                          # cell 8
+        layers: 1                          # cell 8
+        layer_size: 128                    # cell 8
+        basis: generic                     # cell 8
+        use_attention: true                # cell 8
+        n_heads: 4                         # cell 8
+        attn_d_model: 32                   # cell 8
+        attn_dropout: 0.0                  # cell 8
+        pe: "none"                         # cell 8: the string 'none' (no positional encoding), not null
+        dropout: 0.25                      # cell 8
+        weight_decay: 0.0                  # cell 8
+        batch_size: 64                     # cell 8
+        epochs: 200                        # cell 8
+        learning_rate: 1.0e-4              # cell 8 (lr = 1e-4)
+        grad_clip_norm: 1.0                # cell 8
+        loss_name: mse                     # cell 8
+        lr_schedule: nbeats_step           # cell 8
+        lr_decay_factor: 0.5               # cell 14 (train_aunet): lr x 0.5 every max(1, epochs // 3) epochs
+        lr_decay_divisor: 3                # cell 14 (train_aunet)
+        plateau_patience: 3                # cell 8: used only by lr_schedule aunet_plateau (not as run)
+        plateau_factor: 0.5                # cell 8: used only by lr_schedule aunet_plateau (not as run)
+        use_early_stopping: false          # cell 8; overridden in cell 16 by restore_best_weights before training
+        patience: 10                       # cell 8; reset to patience = epochs in cell 16 (never stops early)
+        attn_plot_windows: 500             # cell 8: windows averaged in the attention figure
+        restore_best_weights: true         # cell 16 (use_early_stopping = True with patience = epochs)
+        seed: 2021                         # cell 8 (random_seed); torch, numpy and cuda seeded once in cell 8
