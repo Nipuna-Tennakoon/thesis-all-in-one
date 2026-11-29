@@ -57,6 +57,7 @@ class Trained:
     param_count: int                                 # trainable parameters (TR5)
     predict_scaled: Callable[[np.ndarray], np.ndarray]   # (n, L) scaled -> (n, H) scaled
     extra: dict[str, Any] = field(default_factory=dict)  # e.g. the Hybrid's residual ARIMA
+    run_id: str = ""                                 # RP3: the run it was fitted in (set by note_fit)
 
 
 # --- data (PP1, FT5, AC3, AC5) ---------------------------------------------------------------
@@ -91,6 +92,7 @@ def predict(trained: Trained, y: np.ndarray, origins: np.ndarray, lookback: int)
 
 def note_fit(run: Run, split: Split, trained: Trained) -> None:
     """spec TR5: parameter count and the last training loss of each fit, for the manifest."""
+    trained.run_id = run.run_id                                                       # RP3
     run.note(param_count=trained.param_count)
     run.notes.setdefault("final_train_loss_scaled", {})[split.name] = trained.history["loss"][-1]
     print(f"{split.name}: {trained.param_count:,} trainable parameters; training loss "
@@ -234,6 +236,8 @@ def save_final(cfg: Config, run: Run, trained: Trained, extra: Mapping | None = 
     """spec MO1: the final model (trained on all development rows) with its scaler, in
     models/studyA/<model>/: model.keras or state_dict.pt, scaler.json and model_info.json."""
     from common.paths import model_dir
+    from common.study_a import check_same_run
+    check_same_run(run, trained.run_id)            # RP3: before any file is written
     folder = model_dir(cfg, "a", run.model)
     folder.mkdir(parents=True, exist_ok=True)
     if trained.framework == "keras":

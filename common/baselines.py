@@ -50,13 +50,14 @@ def fit_ar(y_train: np.ndarray, lags: int, trend: str) -> np.ndarray:
     """spec FT8, MD3: AutoReg(lags) estimated on the training rows; returns its parameters
     ([const] + [phi_1 .. phi_lags]), as the as-run notebook fitted them."""
     from statsmodels.tsa.ar_model import AutoReg
-    result = AutoReg(np.asarray(y_train, dtype="float64"), lags=lags, trend=trend,
-                     old_names=False).fit()
+    # `old_names` is not passed: its value False is the default in statsmodels 0.14 (RP7 pin),
+    # and newer versions removed the argument. The fitted model is the same.
+    result = AutoReg(np.asarray(y_train, dtype="float64"), lags=lags, trend=trend).fit()
     return np.asarray(result.params, dtype="float64")
 
 
 def ar_param_names(lags: int, trend: str) -> list[str]:
-    """The names of fit_ar's parameters, as AutoReg(old_names=False) gives them."""
+    """The names of fit_ar's parameters, as AutoReg gives them (y.L1 .. y.Lp)."""
     return (["const"] if trend == "c" else []) + [f"y.L{i}" for i in range(1, lags + 1)]
 
 

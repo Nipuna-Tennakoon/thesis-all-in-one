@@ -62,6 +62,20 @@ def test_persistence_end_to_end(out_cfg):
     assert len(tables["test"]) == 7 and len(tables["folds"]) == 12
 
 
+def test_a_run_replaced_after_training_saves_nothing(out_cfg, tmp_path):
+    """RP3: a `run` replaced by another model's setup cell must not file these results under it."""
+    from common import deep
+    cfg = out_cfg
+    _, series, forecasts = _persistence_run(cfg)
+    other = io.start_run(cfg, "transformer")                 # another notebook's setup cell
+    with pytest.raises(RuntimeError, match="`run` was replaced after training"):
+        study_a.save_outputs(cfg, other, series, forecasts, export=False)
+    trained = deep.Trained("torch", None, None, {"loss": [1.0]}, 0, lambda x: x, run_id="earlier_run")
+    with pytest.raises(RuntimeError, match="`run` was replaced after training"):
+        deep.save_final(cfg, other, trained)
+    assert not (tmp_path / "results").exists() and not (tmp_path / "models").exists()
+
+
 def test_a_second_model_keeps_the_first_models_rows(out_cfg):
     """MT2: each notebook replaces only its own rows; AC4 holds across the two models."""
     cfg = out_cfg

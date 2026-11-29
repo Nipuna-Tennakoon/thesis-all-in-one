@@ -45,6 +45,7 @@ class Forecasts:
     evaluation: pd.DataFrame          # RP1: validation blocks F1 .. F5 and the test set (saved)
     training: pd.DataFrame | None     # ME6: in-sample forecasts on F1 .. F5 (not saved)
     states: dict[str, Any]            # what `fit` returned, per split (e.g. the parameters)
+    run_id: str = ""                  # RP3: the run that made them (checked when saving)
 
 
 @dataclass
@@ -107,7 +108,7 @@ def rolling_origin(cfg: Config, series: Series, run: io.Run, predict: Predict,
     run.note(inference_s_per_origin=run.timings_s["forecast test"] / test_origins)    # TR5
     return Forecasts(evaluation=pd.concat(evaluation, ignore_index=True),
                      training=pd.concat(training, ignore_index=True) if training else None,
-                     states=states)
+                     states=states, run_id=run.run_id)
 
 
 def _log_fit_warnings(run: io.Run, split: str, caught: list[warnings.WarningMessage]) -> None:
@@ -118,6 +119,22 @@ def _log_fit_warnings(run: io.Run, split: str, caught: list[warnings.WarningMess
         print(f"{split} fit: {message}")
     if messages:
         run.notes.setdefault("fit_warnings", {})[split] = messages
+
+
+def check_same_run(run: io.Run, made_by: str, models: set[str] | None = None) -> None:
+    """spec RP3: outputs are saved only under the run that made them.
+
+    In a notebook, `run` can be replaced after training, e.g. by running another model's setup
+    cell in the same session. Saving would then file one model's results under another
+    model's name, so this stops before anything is written.
+    """
+    if (made_by and made_by != run.run_id) or (models is not None and models != {run.model}):
+        made = f"run {made_by!r}" if made_by else f"model(s) {sorted(models or ())}"
+        raise RuntimeError(
+            f"These results were made by {made}, but `run` is now {run.run_id!r} (model "
+            f"{run.model!r}): `run` was replaced after training, probably by a cell of another "
+            "notebook run in this session. Nothing was saved. Restart the session and run this "
+            "notebook from the top on its own (RP5).")
 
 
 def save_outputs(cfg: Config, run: io.Run, series: Series, forecasts: Forecasts,
@@ -133,6 +150,7 @@ def save_outputs(cfg: Config, run: io.Run, series: Series, forecasts: Forecasts,
        `extra_files` (e.g. the final model files, MO1).
     """
     model = run.model
+    check_same_run(run, forecasts.run_id, set(forecasts.evaluation["model"]))        # RP3
     metrics.check_origin_set(forecasts.evaluation, cfg, series.time)                 # AC4, FT4
     print(f"AC4: passed: {forecasts.evaluation['origin_time'].nunique()} origins x "
           f"{cfg.study_a.horizon} steps, the common origin set (FT3, FT4)")

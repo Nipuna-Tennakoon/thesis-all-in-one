@@ -15,3 +15,5 @@ patchtst,deep_learning,train,5022,0.2382,0.4881,0.367,as-run,asrun_patchtst_samp
 patchtst,deep_learning,val,828,0.2564,0.5064,0.4037,as-run,asrun_patchtst_sampling_d99c056
 timemixer,deep_learning,train,5022,0.2281,0.4776,0.3608,as-run,asrun_timemixer_sampling_d99c056
 timemixer,deep_learning,val,828,0.243,0.4929,0.3924,as-run,asrun_timemixer_sampling_d99c056
+transformer,deep_learning,train,5020,0.3781897508347707,0.6149713414743574,0.4888897322088599,rerun,20261129T133653Z_B_transformer
+transformer,deep_learning,val,826,0.3177639001255435,0.5637055083335124,0.4545821219899175,rerun,20261129T133653Z_B_transformer

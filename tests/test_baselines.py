@@ -105,7 +105,7 @@ def test_ar_recursion_equals_autoreg(real_cfg, y):
     params = B.fit_ar(y[:768], spec.lags, spec.trend)
     origin = 767
     ours = B.ar_forecasts(y, np.array([origin]), 6, params, spec.lags, spec.trend)[0]
-    reference = AutoReg(y[:768], lags=spec.lags, trend=spec.trend, old_names=False).fit().forecast(6)
+    reference = AutoReg(y[:768], lags=spec.lags, trend=spec.trend).fit().forecast(6)
     assert np.allclose(ours, reference, rtol=0, atol=1e-9)
 
 
