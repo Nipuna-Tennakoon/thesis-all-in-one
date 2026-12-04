@@ -61,3 +61,59 @@ def test_fit_rows_are_train_and_val_only(out_cfg):
     assert list(rows["split"]) == ["train", "val"] and list(rows["n_rows"]) == [2, 1]
     with pytest.raises(ValueError, match="Unknown split"):
         study_b.fit_rows(out_cfg, run, {"test": ([1.0], [1.0])}, "rerun")
+
+
+# --- spec v2: AR and ARIMA in Study B (V2-SB2 .. V2-SB6) -------------------------------------
+
+def _v2_files(cfg):
+    data = study_b.load_splits(cfg)
+    return data, {"train": data.train, "val": data.val, **{k: data.test[k] for k in sorted(data.test)}}
+
+
+def test_v2_settings_repeat_study_a(real_cfg):
+    """AC-V2-4: the Study B entries repeat the Study A specification."""
+    acceptance.check_ac_v2_4(real_cfg, ("ar", "arima"))
+    assert real_cfg.study_b.models.ar.family == real_cfg.study_b.models.arima.family == "statistical"
+
+
+def test_v2_ar_one_step_equals_statsmodels_and_counts(real_cfg):
+    """AC-V2-1, AC-V2-3: AR(5) fitted on the training file; one step inside every file."""
+    from common import baselines
+    s = real_cfg.study_b.models.ar.settings
+    data, files = _v2_files(real_cfg)
+    p = baselines.fit_ar(data.train.y, s.lags, s.trend)
+    pairs = {}
+    for key, series in files.items():
+        pairs[key] = study_b.one_step_ar(series.y, p, s.lags, s.trend, s.first_scored_row)
+        acceptance.check_ac_v2_1(series.y, p, s.lags, s.trend, s.first_scored_row, pairs[key][1], key)
+        assert np.array_equal(pairs[key][0], np.asarray(series.y)[s.first_scored_row:])
+    acceptance.check_ac_v2_3(pairs, "ar")
+
+
+def test_v2_arima_one_step_equals_statsmodels(real_cfg):
+    """AC-V2-2: the filtered-state one-step forecasts equal statsmodels filter().predict.
+    The parameters are fitted on the validation file here only to keep the test fast."""
+    from common import baselines
+    s = real_cfg.study_b.models.arima.settings
+    data, files = _v2_files(real_cfg)
+    p = baselines.fit_state_space(data.val.y, s)
+    for key in ("val", 4, 10):
+        y = files[key].y
+        t, f = study_b.one_step_state_space(y, p, s, s.first_scored_row)
+        acceptance.check_ac_v2_2(y, p, s, s.first_scored_row, f, str(key))
+        assert t.size == len(y) - s.first_scored_row
+
+
+def test_v2_first_scored_row_must_cover_the_lags():
+    with pytest.raises(ValueError, match="too few observed lags"):
+        study_b.one_step_ar(np.arange(20.0), np.zeros(6), 5, "c", 4)
+
+
+def test_v2_parameters_go_to_models_study_b(out_cfg):
+    """V2-SB5: save_final_parameters(study="b") writes models/studyB/<model>/parameters.json."""
+    run = io.start_run(out_cfg, "ar", study="B")
+    path = io.save_final_parameters(out_cfg, run, ["const", "y.L1"], np.array([1.0, 0.5]), study="b",
+                                    fitted_on="sampling/2min_train.csv, rows 0-5031")
+    assert path.parent.name == "ar" and path.parent.parent.name == out_cfg.paths.model_subdirs.study_b
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    assert payload["fitted_on_rows"].startswith("sampling/2min_train.csv") and payload["parameters"]["y.L1"] == 0.5

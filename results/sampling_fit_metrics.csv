@@ -1,4 +1,8 @@
 model,family,split,n_rows,mse,rmse,mae,source,run_id
+ar,statistical,train,5027,0.2381286948755737,0.4879843182680912,0.3676038210337529,new,20261202T020026Z_B_ar
+ar,statistical,val,833,0.2526783687145678,0.5026712332276115,0.405086800954023,new,20261202T020026Z_B_ar
+arima,statistical,train,5027,0.2450595729872524,0.49503492097755325,0.3733042858872639,new,20261202T020027Z_B_arima
+arima,statistical,val,833,0.26958558250043085,0.5192163157109287,0.41703381632231645,new,20261202T020027Z_B_arima
 aunet,deep_learning,train,5022,0.2414,0.4914,0.3732,as-run,asrun_aunet_sampling_d99c056
 aunet,deep_learning,val,828,0.2731,0.5226,0.4221,as-run,asrun_aunet_sampling_d99c056
 dlinear,deep_learning,train,4936,0.2234,0.4726,0.3577,as-run,asrun_dlinear_sampling_d99c056

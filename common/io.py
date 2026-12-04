@@ -310,18 +310,21 @@ def read_forecasts(cfg: Config, model: str) -> pd.DataFrame:
                        dtype={"study": str, "model": str, "split": str, "origin_time": str})
 
 
-def save_final_parameters(cfg: Config, run: Run, names: list[str], params: np.ndarray) -> Path:
+def save_final_parameters(cfg: Config, run: Run, names: list[str], params: np.ndarray,
+                          study: str = "a", fitted_on: str | None = None) -> Path:
     """spec MO1: the final model of a statistical type, i.e. its parameters estimated on all
-    development rows (the fit used for the test set) -> models/studyA/<model>/parameters.json."""
+    development rows (the fit used for the test set) -> models/studyA/<model>/parameters.json.
+    spec v2 V2-SB5: study="b" writes models/studyB/<model>/parameters.json; `fitted_on` then
+    names the rows the parameters were estimated on (the Study B training file)."""
     from common.paths import model_dir
     params = np.asarray(params, dtype="float64")
     if len(names) != params.size:
         raise ValueError(f"{len(names)} names for {params.size} parameters.")
     payload = {"model": run.model, "run_id": run.run_id,
-               "fitted_on_rows": f"0-{cfg.study_a.development_rows - 1}",
+               "fitted_on_rows": fitted_on or f"0-{cfg.study_a.development_rows - 1}",
                "config_sha256": run.cfg.sha256, "commit": run.git["commit"],
                "parameters": {name: float(value) for name, value in zip(names, params)}}
-    path = model_dir(cfg, "a", run.model) / "parameters.json"
+    path = model_dir(cfg, study, run.model) / "parameters.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.tmp")
     tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")

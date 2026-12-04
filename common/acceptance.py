@@ -8,6 +8,7 @@ the executed notebook shows that the check passed (section 13, step 2):
     persistence_forecast.ipynb    AC1, AC1b, AC8
     arima_forecast.ipynb          AC2, AC7, AC8
     every Study A notebook        AC3 (FT3, ME6 targets), AC4, AC8, AC9 (common/study_a.py)
+    ar_arima_sampling.ipynb       AC-V2-1 .. AC-V2-4, AC8 (docs/specifications_v2.md)
 
 tests/ runs the same checks on the same functions.
 """
@@ -49,6 +50,14 @@ AC6_MSE = {2: 0.3278, 4: 0.7516, 6: 1.0977, 8: 1.5672, 10: 2.2016}
 
 # AC7: ARIMA(1,0,5) with H = 6 from the filtered state on the 1,147 test origins: MSE by h.
 AC7_MSE = (2.4017, 4.8464, 6.6455, 7.8391, 8.7822, 9.4894)
+
+# AC-V2-3 (spec v2, V2-SB4): scored one-step pairs per Study B file for AR and ARIMA,
+# targets from row 5 (five observed lags) to the last row, i.e. n - 5 pairs per file.
+AC_V2_PAIRS = {"train": 5027, "val": 833, 2: 2512, 4: 1254, 6: 834, 8: 625, 10: 499}
+# AC-V2-4: the Study A specification that the Study B entries must repeat (V2-SB2).
+AC_V2_SAME_AS_STUDY_A = {"ar": ("lags", "trend"),
+                         "arima": ("estimator", "order", "trend", "seasonal_order",
+                                   "enforce_stationarity", "enforce_invertibility")}
 
 
 def one_step_test_origins(test_split: Split) -> np.ndarray:
@@ -156,3 +165,63 @@ def check_ac8(cfg: Config, file: DataFile) -> None:
         raise AssertionError(f"AC8 failed: SHA-256 {file.sha256} differs from the DL3 value {expected}.")
     print(f"AC8: passed: {file.relative_path} read from the local repo; Drive not used; "
           "SHA-256 matches DL3")
+
+
+# --- spec v2: AR and ARIMA in Study B (V2-SB6) -------------------------------------------------
+
+def check_ac_v2_1(y: np.ndarray, params: np.ndarray, lags: int, trend: str, first_scored_row: int,
+                  y_pred: np.ndarray, label: str) -> None:
+    """AC-V2-1: the AR one-step forecasts equal statsmodels AutoReg.predict with the same
+    fixed parameters on the same file (max |difference| < 1e-9)."""
+    from statsmodels.tsa.ar_model import AutoReg
+    y = np.asarray(y, dtype="float64")
+    ref = AutoReg(y, lags=lags, trend=trend).predict(np.asarray(params, dtype="float64"),
+                                                     start=first_scored_row, end=y.size - 1)
+    _check_close("AC-V2-1 (AR = statsmodels AutoReg.predict)", label, y_pred, ref, 1e-9)
+
+
+def check_ac_v2_2(y: np.ndarray, params: np.ndarray, spec, first_scored_row: int,
+                  y_pred: np.ndarray, label: str) -> None:
+    """AC-V2-2: the ARIMA one-step forecasts from the filtered state equal statsmodels
+    model.filter(params).predict on the same file (max |difference| < 1e-6)."""
+    from common.baselines import state_space_model
+    y = np.asarray(y, dtype="float64")
+    ref = state_space_model(y, spec).filter(np.asarray(params, dtype="float64")).predict(
+        start=first_scored_row, end=y.size - 1)
+    _check_close("AC-V2-2 (ARIMA = statsmodels filter().predict)", label, y_pred, ref, 1e-6)
+
+
+def _check_close(check: str, label: str, got, ref, tol: float) -> None:
+    got = np.asarray(got, dtype="float64"); ref = np.asarray(ref, dtype="float64")
+    if got.shape != ref.shape:
+        raise AssertionError(f"{check} failed for {label}: {got.shape} forecasts, statsmodels {ref.shape}.")
+    diff = float(np.max(np.abs(got - ref))) if got.size else 0.0
+    ok = diff < tol
+    print(f"{check}: {'passed' if ok else 'FAILED'} for {label}: max |difference| {diff:.2e} ({got.size} forecasts)")
+    if not ok:
+        raise AssertionError(f"{check} failed for {label}: max |difference| {diff:.2e} >= {tol:g}.")
+
+
+def check_ac_v2_3(pairs: Mapping, label: str) -> None:
+    """AC-V2-3: the number of scored pairs per file equals the V2-SB4 table."""
+    got = {k: int(np.asarray(v[0]).size) for k, v in pairs.items()}
+    ok = got == AC_V2_PAIRS
+    print(f"AC-V2-3 (scored pairs, {label}): {'passed' if ok else 'FAILED'}: "
+          + ", ".join(f"{k} {got.get(k)}" for k in AC_V2_PAIRS))
+    if not ok:
+        raise AssertionError(f"AC-V2-3 failed for {label}: {got} differs from {AC_V2_PAIRS}.")
+
+
+def check_ac_v2_4(cfg: Config, models: Sequence[str]) -> None:
+    """AC-V2-4: study_b.models.<m>.settings repeat the Study A specification models.<m> (V2-SB2)."""
+    for m in models:
+        b, a = cfg.study_b.models[m].settings, cfg.models[m]
+        diff = [k for k in AC_V2_SAME_AS_STUDY_A[m] if _plain(b[k]) != _plain(a[k])]
+        print(f"AC-V2-4 ({m} settings = Study A models.{m}): {'passed' if not diff else 'FAILED'}")
+        if diff:
+            raise AssertionError(f"AC-V2-4 failed for {m}: {diff} differ from models.{m}.")
+
+
+def _plain(v):
+    return list(v) if isinstance(v, (list, tuple)) else v
+

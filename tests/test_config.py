@@ -59,7 +59,7 @@ def test_study_a_and_model_values_match_spec(real_cfg):
     m = real_cfg.models
     assert len(m) == 16 and list(real_cfg.scoring.test_models) == list(m)
     assert (m.ma.window, m.ar.lags, tuple(m.arima.order), m.arima.trend) == (4, 5, (1, 0, 5), "c")
-    assert tuple(m.sarima.seasonal_order) == (1, 1, 1, 120)
+    assert tuple(m.sarima.seasonal_order) == (1, 1, 1, 6)   # spec v2 V2-R1: s = 6 as run (v1 MD3/MD6 said 120)
     assert (m.sarima.enforce_stationarity, m.sarima.enforce_invertibility) == (False, False)
     assert tuple(m.lstm.units) == tuple(m.gru.units) == (75, 30, 30)
     assert {k: m[k].batch_size for k in ("lstm", "gru", "hybrid", "transformer", "nbeats", "dlinear",

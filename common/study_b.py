@@ -129,6 +129,38 @@ def save_outputs(cfg: Config, run: io.Run, test: Pairs, fit: Pairs | None = None
     return out
 
 
+def _scored_origins(n: int, first_scored_row: int) -> np.ndarray:
+    """spec V2-SB4: forecast origins t = first_scored_row - 1 .. n - 2, i.e. targets
+    first_scored_row .. n - 1 of one file (n - first_scored_row pairs)."""
+    if not 1 <= first_scored_row < n:
+        raise ValueError(f"first_scored_row {first_scored_row} is outside a file of {n} rows.")
+    return np.arange(first_scored_row - 1, n - 1)
+
+
+def one_step_ar(y: np.ndarray, params: np.ndarray, lags: int, trend: str,
+                first_scored_row: int) -> tuple[np.ndarray, np.ndarray]:
+    """spec V2-SB4: one-step AR forecasts inside one file with fixed coefficients (the AR
+    recursion of common.baselines with h = 1). Returns (y_true, y_pred) for the scored rows."""
+    from common import baselines
+    if first_scored_row < lags:
+        raise ValueError(f"first_scored_row {first_scored_row} < lags {lags}: too few observed lags.")
+    y = np.asarray(y, dtype="float64")
+    origins = _scored_origins(y.size, first_scored_row)
+    pred = baselines.ar_forecasts(y, origins, 1, params, lags, trend)[:, 0]
+    return y[origins + 1], pred
+
+
+def one_step_state_space(y: np.ndarray, params: np.ndarray, spec: Mapping,
+                         first_scored_row: int) -> tuple[np.ndarray, np.ndarray]:
+    """spec V2-SB4: one-step ARIMA forecasts inside one file: one Kalman-filter pass with the
+    fixed parameters, forecast from the filtered state at each origin (v1 FT8 with h = 1)."""
+    from common import baselines
+    y = np.asarray(y, dtype="float64")
+    origins = _scored_origins(y.size, first_scored_row)
+    pred = baselines.state_space_forecasts(y, origins, 1, spec, params)[:, 0]
+    return y[origins + 1], pred
+
+
 def print_rows(out: Mapping[str, pd.DataFrame]) -> None:
     """Print the written rows (4 decimals)."""
     fmt = {"float_format": lambda v: f"{v:.4f}", "index": False}
