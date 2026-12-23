@@ -1,0 +1,21 @@
+{
+  "model": "dlinear",
+  "run_id": "20261223T010809Z_A_dlinear",
+  "commit": "d19b6d7197d8ca403bd448debcdbeebef997b2f2",
+  "config_sha256": "a08578df44456b14f95360e4acba92ae29690dc1bc0317d5b1f9e1151fd51c7e",
+  "fitted_on_rows": "0-4487",
+  "lookback": 72,
+  "horizon": 6,
+  "param_count": 876,
+  "epochs": 200,
+  "final_train_loss_scaled": 0.005905329520423308,
+  "settings": {
+    "name": "DLinear",
+    "family": "deep_learning",
+    "notebook": "DLinear/notebooks/final_dlinear.ipynb",
+    "moving_avg_kernel": 25,
+    "learning_rate": 0.0004,
+    "lr_schedule": "constant",
+    "batch_size": 32
+  }
+}
