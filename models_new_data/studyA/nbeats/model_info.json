@@ -1,0 +1,28 @@
+{
+  "model": "nbeats",
+  "run_id": "20261223T022226Z_A_nbeats",
+  "commit": "98a77c5ef43efff7c1c5e0a59bc320e082655c21",
+  "config_sha256": "a08578df44456b14f95360e4acba92ae29690dc1bc0317d5b1f9e1151fd51c7e",
+  "fitted_on_rows": "0-4487",
+  "lookback": 72,
+  "horizon": 6,
+  "param_count": 38812,
+  "epochs": 200,
+  "final_train_loss_scaled": 0.004998901706802057,
+  "settings": {
+    "name": "N-BEATS",
+    "family": "deep_learning",
+    "notebook": "NBeats/notebooks/final_nbeats.ipynb",
+    "basis": "generic",
+    "n_blocks": 2,
+    "n_layers": 1,
+    "layer_size": 128,
+    "dropout": 0.25,
+    "learning_rate": 0.0001,
+    "lr_schedule": "halving",
+    "lr_decay_factor": 0.5,
+    "lr_decay_divisor": 3,
+    "grad_clip_norm": 1.0,
+    "batch_size": 64
+  }
+}

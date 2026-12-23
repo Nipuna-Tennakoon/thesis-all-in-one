@@ -1,0 +1,68 @@
+{
+  "model": "hybrid",
+  "run_id": "20261223T041936Z_A_hybrid",
+  "commit": "4d077254fff257afdbd9e912ff7b9c5481de6460",
+  "config_sha256": "a08578df44456b14f95360e4acba92ae29690dc1bc0317d5b1f9e1151fd51c7e",
+  "fitted_on_rows": "0-4487",
+  "lookback": 72,
+  "horizon": 6,
+  "param_count": 15806,
+  "epochs": 200,
+  "final_train_loss_scaled": 0.004894138313829899,
+  "settings": {
+    "name": "Hybrid",
+    "family": "deep_learning",
+    "notebook": "hybrid-models/notebooks/Hybrid_ExpandingWindow_Training.ipynb",
+    "lstm_units": 50,
+    "dense_units": [
+      50,
+      50
+    ],
+    "dense_activation": "relu",
+    "learning_rate": 0.001,
+    "lr_schedule": "constant",
+    "batch_size": 64,
+    "residual_arima": {
+      "start_p": 0,
+      "start_q": 0,
+      "max_p": 3,
+      "max_q": 3,
+      "d": null,
+      "seasonal": false,
+      "stepwise": true,
+      "fallback_order": [
+        1,
+        0,
+        0
+      ]
+    }
+  },
+  "residual_arima_order": [
+    2,
+    1,
+    1
+  ],
+  "residual_arima": {
+    "estimator": "ARIMA",
+    "order": [
+      2,
+      1,
+      1
+    ],
+    "trend": "n",
+    "seasonal_order": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "enforce_stationarity": true,
+    "enforce_invertibility": true
+  },
+  "residual_arima_params": [
+    0.0697739402625043,
+    0.03271618410602509,
+    -0.9972418030023644,
+    0.0014891923273457931
+  ]
+}

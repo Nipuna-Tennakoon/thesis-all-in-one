@@ -1,0 +1,25 @@
+{
+  "model": "lstm",
+  "run_id": "20261223T025432Z_A_lstm",
+  "commit": "9eda26bc653b2ab6f0f55317d0e019b07844228e",
+  "config_sha256": "a08578df44456b14f95360e4acba92ae29690dc1bc0317d5b1f9e1151fd51c7e",
+  "fitted_on_rows": "0-4487",
+  "lookback": 72,
+  "horizon": 6,
+  "param_count": 43326,
+  "epochs": 200,
+  "final_train_loss_scaled": 0.005168434232473373,
+  "settings": {
+    "name": "LSTM",
+    "family": "deep_learning",
+    "notebook": "lstm-gru-models/notebooks/final_lstm.ipynb",
+    "units": [
+      75,
+      30,
+      30
+    ],
+    "learning_rate": 0.001,
+    "lr_schedule": "constant",
+    "batch_size": 64
+  }
+}
